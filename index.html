@@ -51,8 +51,8 @@ footer{padding:18px;color:#8291a8;text-align:center}
 </div>
 <div id="status">Press Scan Market to begin.</div>
 <div class="panel">
-<b>Strict signal filter: 100/100 only</b>
-<p class="muted">Entry: 15m · Confirmation: 1h and 4h · Target: TP1 only · Stop Loss: 1.5 ATR
+<b>Strict signal filter: All 5 conditions required</b>
+<p class="muted">Entry: 15m · Confirmation: 1h and 4h · Target: TP1 only · Stop Loss: 0.5 ATR
 </div>
 <h2>Manual Trading Desk</h2>
 <div class="panel" id="manualTrading">
@@ -118,40 +118,77 @@ function trend(k){
         c[c.length-1]<e20&&e20<e50?-1:0;
 }
 async function analyse(symbol){
+ const stats=analyse.stats||(analyse.stats={});
+ const count=(key)=>stats[key]=(stats[key]||0)+1;
+
  const intervals=["15m","30m","1h","4h"];
  const results=await Promise.all(intervals.map(i=>
   get(`/fapi/v1/klines?symbol=${symbol}&interval=${i}&limit=120`)
  ));
+
+ if(results.some(k=>!Array.isArray(k)||k.length<60)){
+  count("badData");
+  return null;
+ }
+
  const [k15,k30,k1,k4]=results.map(k=>k.slice(0,-1));
- if(results.some(k=>!Array.isArray(k)||k.length<60))return null;
  const c=k15.map(x=>+x[4]),price=c.at(-1);
  const t15=trend(k15),t1=trend(k1),t4=trend(k4);
- if(!t15||t15!==t1||t1!==t4)return null;
+
+ if(!t15||t15!==t1||t1!==t4){
+  count("trendMismatch");
+  return null;
+ }
+
  const direction=t15===1?"LONG":"SHORT",sign=t15;
  const rv=rsi(c),m=macd(c),a15=atr(k15);
+
+ if(!Number.isFinite(a15)||a15<=0){
+  count("invalidATR");
+  return null;
+ }
+
+ const live=await get(`/fapi/v1/ticker/price?symbol=${symbol}`);
+ const livePrice=Number(live.price);
+
+ if(!Number.isFinite(livePrice)||Math.abs(livePrice-price)>a15*0.25){
+  count("priceMoved");
+  return null;
+ }
+
  const lastVol=+k15.at(-1)[5];
  const avgVol=k15.slice(-21,-1).reduce((s,x)=>s+(+x[5]),0)/20;
  const volumeRatio=avgVol?lastVol/avgVol:0;
  const e9=ema(c.slice(-80),9),e21=ema(c.slice(-100),21);
+
  const checks=[
-  {ok:t15!==0&&t15===t1&&t1===t4,name:"15m, 1h and 4h trend aligned"},
-  {ok:(sign===1&&e9>e21)||(sign===-1&&e9<e21),name:"EMA alignment"},
-  {ok:(sign===1&&rv>=52&&rv<=70)||(sign===-1&&rv>=30&&rv<=48),name:"RSI momentum"},
-  {ok:m*sign>0,name:"MACD momentum"},
-  {ok:volumeRatio>=1.2,name:"Volume expansion"}
+  {ok:t15!==0&&t15===t1&&t1===t4,name:"trendAligned"},
+  {ok:(sign===1&&e9>e21)||(sign===-1&&e9<e21),name:"emaFailed"},
+  {ok:(sign===1&&rv>=52&&rv<=70)||(sign===-1&&rv>=30&&rv<=48),name:"rsiFailed"},
+  {ok:m*sign>0,name:"macdFailed"},
+  {ok:volumeRatio>=1.2,name:"volumeFailed"}
  ];
 
- if(!checks.every(x=>x.ok))return null;
+ let failed=false;
+ checks.forEach(x=>{
+  if(!x.ok){
+   count(x.name);
+   failed=true;
+  }
+ });
 
- const score=100;
+ if(failed)return null;
+
+ count("passedAll");
+
  const reasons=checks.map(x=>x.name);
-  const entry=price;
+ const entry=livePrice;
  const sl=entry-sign*a15*0.5;
  const tp1=entry+sign*a15;
  const risk=Math.abs(entry-sl);
 
  return {
-  symbol,direction,score,entry,sl,tp1,
+  symbol,direction,entry,sl,tp1,a15,
   rr:(Math.abs(tp1-entry)/risk).toFixed(2),
   rv,volumeRatio,reasons
  };
@@ -160,7 +197,6 @@ function fmt(n){return Number(n).toPrecision(7)}
 function card(s){
  return `<article class="signal ${s.direction==="SHORT"?"short":""}">
  <h3>${s.symbol} <span class="${s.direction==="LONG"?"green":"red"}">${s.direction}</span></h3>
- <span class="gold">Quality score: ${s.score}/100</span>
  <div class="details">
  <div>Entry<b>${fmt(s.entry)}</b></div>
  <div>Stop loss<b class="red">${fmt(s.sl)}</b></div>
@@ -175,7 +211,20 @@ function card(s){
 }
   let selectedTrade=null;
 
-function prepareTrade(s){
+async function prepareTrade(s){
+ try{
+  const live=await get(`/fapi/v1/ticker/price?symbol=${s.symbol}`);
+  const livePrice=Number(live.price);
+
+  if(!Number.isFinite(livePrice)||Math.abs(livePrice-s.entry)>s.a15*0.25){
+   alert("SIGNAL EXPIRED: Price moved more than 0.25 ATR. Scan again before preparing a trade.");
+   return;
+  }
+ }catch(e){
+  alert("Could not verify the latest Binance price. Please try again.");
+  return;
+ }
+
  selectedTrade=s;
 
  $("tradeDetails").innerHTML=`
@@ -260,11 +309,11 @@ async function startScan(){
    }));
    found.push(...results.filter(Boolean));done+=batch.length;
    $("status").textContent=`Scanned ${done}/${top.length} · Qualified signals: ${found.length} · API errors: ${errors}`;
-   $("signals").innerHTML=found.sort((a,b)=>b.score-a.score).map(card).join("")||
+   $("signals").innerHTML=found.map(card).join("")||
     `<p class="muted">No qualified signals found so far. Waiting for scan to finish…</p>`;
   }
-  $("signals").innerHTML=found.sort((a,b)=>b.score-a.score).map(card).join("")||
-   `<p class="muted">No signals met the strict 100/100 filter. WAIT — no trade is better than a weak setup.</p>`;
+  $("signals").innerHTML=found.map(card).join("")||
+   `<p class="muted">No signals met all 5 required conditions. WAIT — no trade is better than a weak setup.</p>`;
   $("last").textContent="Updated "+new Date().toLocaleTimeString();
   $("status").textContent=`Scan complete: ${done} contracts checked, ${found.length} qualified signals, ${errors} API errors.`;
  }catch(e){
