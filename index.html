@@ -330,7 +330,12 @@ async function startScan(){
 
   const stats=analyse.stats||{};
   const labels={
-   trendMismatch:"Trend mismatch",
+   trendMismatch:"Total trend mismatches",
+trend15Neutral:"15m neutral trends",
+trend1Neutral:"1h neutral trends",
+trend4Neutral:"4h neutral trends",
+trend15Vs1:"15m vs 1h conflicts",
+trend1Vs4:"1h vs 4h conflicts",
    badData:"Insufficient market data",
    invalidATR:"Invalid ATR",
    priceMoved:"Price moved beyond 0.25 ATR",
