@@ -190,7 +190,13 @@ if(sign===-1) count("bearishAligned");
 
  count("passedAll");
 
- const reasons=checks.map(x=>x.name);
+ const reasons=checks.map(x=>({
+ trendAligned:"Trend aligned",
+ emaFailed:"EMA passed",
+ rsiFailed:"RSI passed",
+ macdFailed:"MACD passed",
+ volumeFailed:"Volume passed"
+}[x.name]||x.name));
  const entry=livePrice;
  const sl=entry-sign*a15*0.5;
  const tp1=entry+sign*a15;
