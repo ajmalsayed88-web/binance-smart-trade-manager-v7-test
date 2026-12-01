@@ -286,10 +286,14 @@ function updateTradeCalc(){
  <small>Estimates only. Fees, slippage, funding and exchange quantity rules may change the actual result.</small>
  `;
 }
+
 async function startScan(){
  if(busy)return;
- busy=true;$("scanBtn").disabled=true;
+ busy=true;
+ $("scanBtn").disabled=true;
  $("signals").innerHTML="";
+ analyse.stats={};
+
  let found=[],done=0,errors=0;
  try{
   $("status").textContent="Loading active USDT perpetual contracts…";
@@ -298,30 +302,66 @@ async function startScan(){
   const active=new Set(info.symbols.filter(s=>
    s.status==="TRADING"&&s.contractType==="PERPETUAL"&&s.quoteAsset==="USDT"
   ).map(s=>s.symbol));
+
   const top=tickers.filter(t=>active.has(t.symbol))
    .sort((a,b)=>+b.quoteVolume-(+a.quoteVolume))
    .slice(0,+$("universe").value);
-  $("status").textContent=`Scanning ${top.length} high-volume contracts. Please keep this page open…`;
+
+  $("status").textContent=`Scanning ${top.length} high-volume contracts…`;
+
   for(let i=0;i<top.length;i+=3){
    const batch=top.slice(i,i+3);
    const results=await Promise.all(batch.map(async t=>{
-    try{return await analyse(t.symbol)}catch(e){errors++;return null}
+    try{return await analyse(t.symbol)}
+    catch(e){errors++;return null}
    }));
-   found.push(...results.filter(Boolean));done+=batch.length;
-   $("status").textContent=`Scanned ${done}/${top.length} · Qualified signals: ${found.length} · API errors: ${errors}`;
-   $("signals").innerHTML=found.map(card).join("")||
-    `<p class="muted">No qualified signals found so far. Waiting for scan to finish…</p>`;
+
+   found.push(...results.filter(Boolean));
+   done+=batch.length;
+   $("status").textContent=`Scanned ${done}/${top.length} · Signals: ${found.length} · API errors: ${errors}`;
   }
-  $("signals").innerHTML=found.map(card).join("")||
-   `<p class="muted">No signals met all 5 required conditions. WAIT — no trade is better than a weak setup.</p>`;
+
+  const stats=analyse.stats||{};
+  const labels={
+   trendMismatch:"Trend mismatch",
+   badData:"Insufficient market data",
+   invalidATR:"Invalid ATR",
+   priceMoved:"Price moved beyond 0.25 ATR",
+   emaFailed:"EMA failures",
+   rsiFailed:"RSI failures",
+   macdFailed:"MACD failures",
+   volumeFailed:"Volume failures",
+   passedAll:"Passed all filters"
+  };
+
+  const report=Object.entries(labels).map(([key,label])=>
+   `<div>${label}: <b>${stats[key]||0}</b></div>`
+  ).join("");
+
+  const signalHTML=found.map(card).join("")||
+   `<p class="muted">No signals qualified. WAIT — no trade is better than a weak setup.</p>`;
+
+  $("signals").innerHTML=signalHTML+
+   `<article class="signal">
+    <h3>Diagnostic Report</h3>
+    <div class="details">${report}
+     <div>API errors: <b>${errors}</b></div>
+     <div>Contracts checked: <b>${done}</b></div>
+    </div>
+    <p class="muted">Filter failures can overlap. EMA, RSI, MACD and volume counts apply only after trend and price checks pass.</p>
+   </article>`;
+
   $("last").textContent="Updated "+new Date().toLocaleTimeString();
   $("status").textContent=`Scan complete: ${done} contracts checked, ${found.length} qualified signals, ${errors} API errors.`;
+
  }catch(e){
   $("status").textContent="Scan failed: "+e.message+". Check internet access and try again.";
  }finally{
-  busy=false;$("scanBtn").disabled=false;
+  busy=false;
+  $("scanBtn").disabled=false;
  }
 }
+
 </script>
 </body>
 </html>
