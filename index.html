@@ -135,10 +135,17 @@ async function analyse(symbol){
  const c=k15.map(x=>+x[4]),price=c.at(-1);
  const t15=trend(k15),t1=trend(k1),t4=trend(k4);
 
- if(!t15||t15!==t1||t1!==t4){
+if(!t15) count("trend15Neutral");
+if(!t1) count("trend1Neutral");
+if(!t4) count("trend4Neutral");
+
+if(t15&&t1&&t15!==t1) count("trend15Vs1");
+if(t1&&t4&&t1!==t4) count("trend1Vs4");
+
+if(!t15||!t1||!t4||t15!==t1||t1!==t4){
   count("trendMismatch");
   return null;
- }
+}
 
  const direction=t15===1?"LONG":"SHORT",sign=t15;
  const rv=rsi(c),m=macd(c),a15=atr(k15);
