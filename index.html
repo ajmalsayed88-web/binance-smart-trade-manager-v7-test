@@ -148,6 +148,8 @@ if(!t15||!t1||!t4||t15!==t1||t1!==t4){
 }
 
  const direction=t15===1?"LONG":"SHORT",sign=t15;
+  if(sign===1) count("bullishAligned");
+if(sign===-1) count("bearishAligned");
  const rv=rsi(c),m=macd(c),a15=atr(k15);
 
  if(!Number.isFinite(a15)||a15<=0){
