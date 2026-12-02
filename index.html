@@ -85,7 +85,45 @@ Signals are technical estimates, not guaranteed predictions or verified win prob
 const API="https://fapi.binance.com";
 const $=id=>document.getElementById(id);
 let busy=false;
+let trackedTrades=[];
 
+try{
+ trackedTrades=JSON.parse(
+  localStorage.getItem("v7_tp1_trades")||"[]"
+ );
+ if(!Array.isArray(trackedTrades))trackedTrades=[];
+}catch(e){
+ trackedTrades=[];
+}
+
+function saveTrackedTrades(){
+ localStorage.setItem(
+  "v7_tp1_trades",
+  JSON.stringify(trackedTrades)
+ );
+}
+
+function renderTP1Monitor(){
+ const total=trackedTrades.length;
+ const wins=trackedTrades.filter(t=>t.result==="TP1").length;
+ const losses=trackedTrades.filter(t=>t.result==="SL").length;
+ const open=trackedTrades.filter(t=>t.result==="OPEN").length;
+ const decided=wins+losses;
+ const rate=decided?(wins/decided*100).toFixed(1):"—";
+
+ $("tp1Monitor").innerHTML=`
+  <div class="details">
+   <div>Total signals<b>${total}</b></div>
+   <div>TP1 reached<b class="green">${wins}</b></div>
+   <div>Stop loss reached<b class="red">${losses}</b></div>
+   <div>Still open<b>${open}</b></div>
+   <div>TP1 success rate<b>${rate}${decided?"%":""}</b></div>
+  </div>
+  <p class="muted">Success rate uses completed trades only. Open trades are excluded.</p>
+ `;
+}
+
+renderTP1Monitor();
 async function get(path){
  const r=await fetch(API+path);
  if(!r.ok) throw Error("Binance API error "+r.status);
