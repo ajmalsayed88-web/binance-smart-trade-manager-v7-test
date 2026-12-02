@@ -556,7 +556,10 @@ async function startScan(){
  $("scanBtn").disabled=true;
  $("signals").innerHTML="";
  analyse.stats={};
+nextCandlePredictions=[];
 
+$("nextCandlePredictor").innerHTML=
+ '<p class="muted">Analysing next 15-minute candle...</p>';
  let found=[],done=0,errors=0;
  try{
   $("status").textContent="Loading active USDT perpetual contracts…";
