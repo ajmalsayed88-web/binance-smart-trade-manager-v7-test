@@ -268,6 +268,7 @@ function trend(k){
  return c[c.length-1]>e20&&e20>e50?1:
         c[c.length-1]<e20&&e20<e50?-1:0;
 }
+  let nextCandlePredictions=[];
   function candlePrediction(k){
  const closes=k.map(x=>Number(x[4]));
  const volumes=k.map(x=>Number(x[5]));
@@ -352,7 +353,18 @@ async function analyse(symbol){
   count("badData");
   return null;
  }
+const prediction=candlePrediction(k15);
 
+if(prediction.direction!=="WAIT"){
+ nextCandlePredictions.push({
+  symbol,
+  direction:prediction.direction,
+  accuracy:prediction.accuracy,
+  tested:prediction.tested,
+  lastClose:Number(k15.at(-1)[4]),
+  candleTime:Number(k15.at(-1)[0])
+ });
+}
  const [k15,k30,k1,k4]=results.map(k=>k.slice(0,-1));
  const c=k15.map(x=>+x[4]),price=c.at(-1);
  const t15=trend(k15),t1=trend(k1),t4=trend(k4);
