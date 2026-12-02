@@ -306,7 +306,9 @@ function trend(k){
  let tested=0;
  let correct=0;
 
- for(let i=60;i<k.length-1;i++){
+ const testStart=Math.max(60,Math.floor((k.length-1)*0.70));
+
+for(let i=testStart;i<k.length-1;i++){
   const score=scoreAt(i);
 
   if(Math.abs(score)<3)continue;
