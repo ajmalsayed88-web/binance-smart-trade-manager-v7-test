@@ -130,12 +130,13 @@ function trackSignal(s){
  const alreadyOpen=trackedTrades.some(t=>
   t.symbol===s.symbol &&
   t.direction===s.direction &&
-  t.result==="OPEN"
- );
+  t.candleTime===s.candleTime
+);
 
  if(alreadyOpen)return;
 
  trackedTrades.push({
+ candleTime:s.candleTime,
   symbol:s.symbol,
   direction:s.direction,
   entry:s.entry,
@@ -516,7 +517,7 @@ trend1Vs4:"1h vs 4h conflicts",
   const report=Object.entries(labels).map(([key,label])=>
    `<div>${label}: <b>${stats[key]||0}</b></div>`
   ).join("");
-
+found.forEach(trackSignal);
   const signalHTML=found.map(card).join("")||
    `<p class="muted">No signals qualified. WAIT — no trade is better than a weak setup.</p>`;
 
