@@ -326,6 +326,8 @@ for(let i=testStart;i<k.length-1;i++){
  }
 
  const currentScore=scoreAt(k.length-1);
+    const currentClose=closes.at(-1);
+const expectedMove=atr(k)*0.5;
  const accuracy=tested?correct/tested*100:0;
 
  if(tested<30||accuracy<55||Math.abs(currentScore)<3){
