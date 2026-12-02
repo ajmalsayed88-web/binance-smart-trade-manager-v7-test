@@ -353,8 +353,8 @@ async function analyse(symbol){
 
  const intervals=["15m","30m","1h","4h"];
  const results=await Promise.all(intervals.map(i=>
-  get(`/fapi/v1/klines?symbol=${symbol}&interval=${i}&limit=120`)
- ));
+ get(`/fapi/v1/klines?symbol=${symbol}&interval=${i}&limit=${i==="15m"?1000:120}`)
+));
 
  if(results.some(k=>!Array.isArray(k)||k.length<60)){
   count("badData");
