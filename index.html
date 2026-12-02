@@ -353,6 +353,8 @@ async function analyse(symbol){
   count("badData");
   return null;
  }
+const [k15,k30,k1,k4]=results.map(k=>k.slice(0,-1));
+
 const prediction=candlePrediction(k15);
 
 if(prediction.direction!=="WAIT"){
@@ -365,7 +367,6 @@ if(prediction.direction!=="WAIT"){
   candleTime:Number(k15.at(-1)[0])
  });
 }
- const [k15,k30,k1,k4]=results.map(k=>k.slice(0,-1));
  const c=k15.map(x=>+x[4]),price=c.at(-1);
  const t15=trend(k15),t1=trend(k1),t4=trend(k4);
 
