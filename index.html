@@ -340,6 +340,9 @@ const expectedMove=atr(k)*0.5;
 
  return {
   direction:currentScore>0?"GREEN":"RED",
+   referenceClose:currentClose,
+rangeLow:currentScore>0?currentClose:currentClose-expectedMove,
+rangeHigh:currentScore>0?currentClose+expectedMove:currentClose,
   tested,
   accuracy
  };
