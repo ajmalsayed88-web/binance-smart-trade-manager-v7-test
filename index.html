@@ -370,8 +370,10 @@ if(prediction.direction!=="WAIT"){
   direction:prediction.direction,
   accuracy:prediction.accuracy,
   tested:prediction.tested,
-  lastClose:Number(k15.at(-1)[4]),
-  candleTime:Number(k15.at(-1)[0])
+  lastClose:prediction.referenceClose,
+rangeLow:prediction.rangeLow,
+rangeHigh:prediction.rangeHigh,
+candleTime:Number(k15History.at(-1)[0])
  });
 }
  const c=k15.map(x=>+x[4]),price=c.at(-1);
