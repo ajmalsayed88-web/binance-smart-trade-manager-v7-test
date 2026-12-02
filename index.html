@@ -364,7 +364,13 @@ const [k15History,k30,k1,k4]=results.map(k=>k.slice(0,-1));
 const k15=k15History.slice(-120);
 const prediction=candlePrediction(k15History);
 
-if(prediction.direction!=="WAIT"){
+const nextCandleOpenTime=
+ Number(k15History.at(-1)[0])+15*60*1000;
+
+if(
+ prediction.direction!=="WAIT" &&
+ Date.now()<=nextCandleOpenTime+60*1000
+){
  nextCandlePredictions.push({
   symbol,
   direction:prediction.direction,
