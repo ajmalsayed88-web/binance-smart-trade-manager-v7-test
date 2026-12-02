@@ -124,6 +124,102 @@ function renderTP1Monitor(){
 }
 
 renderTP1Monitor();
+  let monitorBusy=false;
+
+function trackSignal(s){
+ const alreadyOpen=trackedTrades.some(t=>
+  t.symbol===s.symbol &&
+  t.direction===s.direction &&
+  t.result==="OPEN"
+ );
+
+ if(alreadyOpen)return;
+
+ trackedTrades.push({
+  symbol:s.symbol,
+  direction:s.direction,
+  entry:s.entry,
+  tp1:s.tp1,
+  sl:s.sl,
+  signalTime:Date.now(),
+  result:"OPEN",
+  ambiguous:false
+ });
+
+ saveTrackedTrades();
+ renderTP1Monitor();
+}
+
+async function checkTrackedTrades(){
+ if(monitorBusy)return;
+
+ const openTrades=trackedTrades.filter(t=>t.result==="OPEN");
+ if(!openTrades.length)return;
+
+ monitorBusy=true;
+
+ try{
+  for(const t of openTrades){
+   try{
+    const bars=await get(
+     `/fapi/v1/klines?symbol=${t.symbol}&interval=1m&limit=3`
+    );
+
+    const firstFullMinute=
+     Math.floor(t.signalTime/60000)*60000+60000;
+
+    for(const bar of bars){
+     const candleTime=Number(bar[0]);
+     const candleCloseTime=Number(bar[6]);
+
+     if(candleTime<firstFullMinute || candleCloseTime>Date.now()){
+      continue;
+     }
+
+     const high=Number(bar[2]);
+     const low=Number(bar[3]);
+
+     const hitTP=t.direction==="LONG"
+      ? high>=t.tp1
+      : low<=t.tp1;
+
+     const hitSL=t.direction==="LONG"
+      ? low<=t.sl
+      : high>=t.sl;
+
+     if(hitTP&&hitSL){
+      t.result="SL";
+      t.ambiguous=true;
+      t.closedTime=Date.now();
+      break;
+     }
+
+     if(hitSL){
+      t.result="SL";
+      t.closedTime=Date.now();
+      break;
+     }
+
+     if(hitTP){
+      t.result="TP1";
+      t.closedTime=Date.now();
+      break;
+     }
+    }
+   }catch(e){
+    // Keep this trade OPEN if its market data request fails.
+   }
+  }
+
+  saveTrackedTrades();
+  renderTP1Monitor();
+
+ }finally{
+  monitorBusy=false;
+ }
+}
+
+setInterval(checkTrackedTrades,60000);
 async function get(path){
  const r=await fetch(API+path);
  if(!r.ok) throw Error("Binance API error "+r.status);
