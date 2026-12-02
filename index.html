@@ -268,6 +268,77 @@ function trend(k){
  return c[c.length-1]>e20&&e20>e50?1:
         c[c.length-1]<e20&&e20<e50?-1:0;
 }
+  function candlePrediction(k){
+ const closes=k.map(x=>Number(x[4]));
+ const volumes=k.map(x=>Number(x[5]));
+
+ function scoreAt(i){
+  const c=closes.slice(0,i+1);
+  const v=volumes.slice(0,i+1);
+
+  const e9=ema(c.slice(-40),9);
+  const e21=ema(c.slice(-60),21);
+  const r=rsi(c);
+  const momentum=c.at(-1)-c.at(-4);
+  const avgVol=v.slice(-21,-1).reduce((a,b)=>a+b,0)/20;
+  const volumeRatio=avgVol?v.at(-1)/avgVol:0;
+  const candle= k[i];
+  const body=Number(candle[4])-Number(candle[1]);
+
+  let score=0;
+
+  if(e9>e21)score++;
+  if(e9<e21)score--;
+
+  if(r>55)score++;
+  if(r<45)score--;
+
+  if(momentum>0)score++;
+  if(momentum<0)score--;
+
+  if(volumeRatio>1.2&&body>0)score++;
+  if(volumeRatio>1.2&&body<0)score--;
+
+  return score;
+ }
+
+ let tested=0;
+ let correct=0;
+
+ for(let i=60;i<k.length-1;i++){
+  const score=scoreAt(i);
+
+  if(Math.abs(score)<3)continue;
+
+  const nextOpen=Number(k[i+1][1]);
+  const nextClose=Number(k[i+1][4]);
+
+  const actual=nextClose>nextOpen?1:
+               nextClose<nextOpen?-1:0;
+
+  if(actual===0)continue;
+
+  tested++;
+  if(Math.sign(score)===actual)correct++;
+ }
+
+ const currentScore=scoreAt(k.length-1);
+ const accuracy=tested?correct/tested*100:0;
+
+ if(tested<30||accuracy<55||Math.abs(currentScore)<3){
+  return {
+   direction:"WAIT",
+   tested,
+   accuracy
+  };
+ }
+
+ return {
+  direction:currentScore>0?"GREEN":"RED",
+  tested,
+  accuracy
+ };
+}
 async function analyse(symbol){
  const stats=analyse.stats||(analyse.stats={});
  const count=(key)=>stats[key]=(stats[key]||0)+1;
