@@ -155,6 +155,18 @@ if(!t15||!t1||!t4||t15!==t1||t1!==t4){
 }
 
  const direction=t15===1?"LONG":"SHORT",sign=t15;
+  const lastClosedCandle = k15.at(-1);
+const candleOpen = Number(lastClosedCandle[1]);
+const candleClose = Number(lastClosedCandle[4]);
+
+const candleConfirmed = sign === 1
+  ? candleClose > candleOpen
+  : candleClose < candleOpen;
+
+if (!candleConfirmed) {
+  count("candleNotConfirmed");
+  return null;
+}
   if(sign===1) count("bullishAligned");
 if(sign===-1) count("bearishAligned");
  const rv=rsi(c),m=macd(c),a15=atr(k15);
