@@ -362,7 +362,7 @@ async function analyse(symbol){
  }
 const [k15History,k30,k1,k4]=results.map(k=>k.slice(0,-1));
 const k15=k15History.slice(-120);
-const prediction=candlePrediction(k15);
+const prediction=candlePrediction(k15History);
 
 if(prediction.direction!=="WAIT"){
  nextCandlePredictions.push({
