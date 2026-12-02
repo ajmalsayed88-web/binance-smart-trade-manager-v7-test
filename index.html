@@ -625,7 +625,43 @@ found.forEach(trackSignal);
     </div>
     <p class="muted">Filter failures can overlap. EMA, RSI, MACD and volume counts apply only after trend and price checks pass.</p>
    </article>`;
+const greenPredictions=nextCandlePredictions.filter(
+ p=>p.direction==="GREEN"
+);
 
+const redPredictions=nextCandlePredictions.filter(
+ p=>p.direction==="RED"
+);
+
+function predictionCards(items,color){
+ return items.map(p=>`
+  <div class="signal">
+   <h3>${p.symbol}
+    <span class="${color}">${p.direction}</span>
+   </h3>
+   <div class="details">
+    <div>Last completed close<b>${fmt(p.lastClose)}</b></div>
+    <div>Historical accuracy<b>${p.accuracy.toFixed(1)}%</b></div>
+    <div>Tested predictions<b>${p.tested}</b></div>
+   </div>
+  </div>
+ `).join("");
+}
+
+$("nextCandlePredictor").innerHTML=`
+ <h3 class="green">GREEN — Possible upward candle</h3>
+ ${predictionCards(greenPredictions,"green")||
+  '<p class="muted">No qualifying GREEN predictions.</p>'}
+
+ <h3 class="red">RED — Possible downward candle</h3>
+ ${predictionCards(redPredictions,"red")||
+  '<p class="muted">No qualifying RED predictions.</p>'}
+
+ <p class="muted">
+ Predictions are estimates, not guarantees.
+ Historical accuracy is based on the held-out test period.
+ </p>
+`;
   $("last").textContent="Updated "+new Date().toLocaleTimeString();
   $("status").textContent=`Scan complete: ${done} contracts checked, ${found.length} qualified signals, ${errors} API errors.`;
 
