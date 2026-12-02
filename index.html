@@ -360,8 +360,8 @@ async function analyse(symbol){
   count("badData");
   return null;
  }
-const [k15,k30,k1,k4]=results.map(k=>k.slice(0,-1));
-
+const [k15History,k30,k1,k4]=results.map(k=>k.slice(0,-1));
+const k15=k15History.slice(-120);
 const prediction=candlePrediction(k15);
 
 if(prediction.direction!=="WAIT"){
